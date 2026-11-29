@@ -12,6 +12,7 @@
 | `sync/` | `Agent` (un ciclo: registrazione, policy, applicazione, stato) e `SyncWorker` (WorkManager, periodico e immediato, un ciclo alla volta) |
 | `provisioning/` | Activity richieste dal provisioning QR (`GET_PROVISIONING_MODE`, `ADMIN_POLICY_COMPLIANCE`) e lettura degli extra `org.eduwisp.SERVER_URL` / `org.eduwisp.ENROLLMENT_TOKEN` |
 | `ui/` | Schermata informativa per chi usa il dispositivo |
+| `student/` | Canale locale per l'app dello studente ([ADR-0023](https://eduwisp.org/docs/decisioni/0023-app-studente/)) |
 | `src/debug/` | Solo build di debug: `testOnly`, HTTP verso `10.0.2.2`, receiver per configurare l'agente da adb |
 
 Dipendenze: solo AndroidX WorkManager (Apache-2.0). Niente Google Play Services né Firebase ([ADR-0009](https://eduwisp.org/docs/decisioni/0009-solo-software-libero/), [ADR-0013](https://eduwisp.org/docs/decisioni/0013-stack-tecnologico/)).
@@ -60,6 +61,19 @@ Per un server di sviluppo sul proprio PC usare `http://10.0.2.2:8000`: l'HTTP in
 
 Il contenuto del QR code è generato dal server (`eduwisp_devices.platforms.android`). Il flusso è stato provato solo in parte: sul tablet di prova va verificato il blocco di Play Protect per i DPC non approvati ([#3](https://github.com/EduWISP/eduwisp-android-dpc/issues/3)).
 
+## Canale per l'app dello studente
+
+Il DPC espone `StudentBridgeProvider` (autorità `org.eduwisp.dpc.studente`) all'app [EduWISP Studente](https://github.com/EduWISP/eduwisp-app-studente), che non ha accesso a Internet ([ADR-0023](https://eduwisp.org/docs/decisioni/0023-app-studente/)). Si usa solo con `ContentResolver.call` e richiede il permesso `org.eduwisp.permission.STUDENT_BRIDGE`, di livello `signature`: **le due app vanno firmate con la stessa chiave**. Il permesso è controllato anche nel codice, perché Android non lo applica a `call`.
+
+| Metodo | Extra | Risposta |
+|---|---|---|
+| `view` | — | `json`: vista con `bridge_version` (oggi 1), `state`, `last_sync`, `settings` (solo valori sì/no), `apps` (`mode`, `allowed` senza sblocchi scaduti, `suspended` con `forbidden`, `status`, `can_ask`), `requests` (stato, date, `reason`, `family_support`) e `family` (`null`, oppure `granted` e `pending`) |
+| `request` | `id`, `note` (facoltativa, 300 caratteri) | `ok`: `true` se l'app è sospesa e si può chiedere; l'invio avviene come dalla schermata del DPC |
+| `family_choice` | `granted` | `ok`; l'app deve aver già chiesto la conferma con il blocco schermo (ADR-0018) |
+| `sync` | — | `ok`; avvia subito una sincronizzazione |
+
+Il provider avvisa con `notifyChange` sull'URI `content://org.eduwisp.dpc.studente` quando cambiano policy, stato o richieste.
+
 ## Ancora da fare
 
 - Firma della release e build riproducibili (F-Droid)
@@ -69,4 +83,4 @@ Il contenuto del QR code è generato dal server (`eduwisp_devices.platforms.andr
 
 ---
 
-🇬🇧 *Developer notes. Layout: `protocol/` (v0 messages, plain HTTP client), `policy/` (maps platform-independent settings to `DevicePolicyManager`), `store/` (state; device credential encrypted with a non-exportable Android Keystore key), `sync/` (one cycle at a time via WorkManager), `provisioning/` (QR provisioning activities and extras), `ui/`, `src/debug/` (testOnly, cleartext to `10.0.2.2`, adb configuration receiver). Only dependency: AndroidX WorkManager. Build and test with `./gradlew testDebugUnitTest lintDebug assembleDebug`; emulator steps above use an AOSP image without Google accounts.*
+🇬🇧 *Developer notes. Layout: `protocol/` (v0 messages, plain HTTP client), `policy/` (maps platform-independent settings to `DevicePolicyManager`), `store/` (state; device credential encrypted with a non-exportable Android Keystore key), `sync/` (one cycle at a time via WorkManager), `provisioning/` (QR provisioning activities and extras), `ui/`, `student/` (signature-protected local bridge for the student app, `ContentResolver.call` methods `view`, `request`, `family_choice`, `sync`; both apps must share the signing key), `src/debug/` (testOnly, cleartext to `10.0.2.2`, adb configuration receiver). Only dependency: AndroidX WorkManager. Build and test with `./gradlew testDebugUnitTest lintDebug assembleDebug`; emulator steps above use an AOSP image without Google accounts.*

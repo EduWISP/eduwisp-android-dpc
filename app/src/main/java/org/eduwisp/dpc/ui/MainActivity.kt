@@ -7,7 +7,6 @@ import android.app.AlertDialog
 import android.app.KeyguardManager
 import android.app.admin.DevicePolicyManager
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -22,11 +21,11 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.time.OffsetDateTime
-import org.eduwisp.dpc.EduWispAdminReceiver
 import org.eduwisp.dpc.R
 import org.eduwisp.dpc.install.AndroidAppInstaller
 import org.eduwisp.dpc.protocol.FamilyAccessChoice
 import org.eduwisp.dpc.store.PrefsAgentStore
+import org.eduwisp.dpc.student.suspendedApps
 import org.eduwisp.dpc.sync.AppRequestWorker
 import org.eduwisp.dpc.sync.Sync
 
@@ -133,7 +132,7 @@ class MainActivity : Activity() {
     private fun renderBlocked() {
         val requests = AppRequests(this)
         val server = store.requestStatuses
-        val rows = blockedAppRows(suspendedApps(), forbiddenFromPolicy(store.lastPolicyJson)) {
+        val rows = blockedAppRows(suspendedApps(this), forbiddenFromPolicy(store.lastPolicyJson)) {
             requestStatus(requests.status(it), server[it])
         }
         findViewById<View>(R.id.blocked_section).visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
@@ -182,27 +181,6 @@ class MainActivity : Activity() {
             }
             .setNegativeButton(R.string.blocked_dialog_cancel, null)
             .show()
-    }
-
-    /** App con icona sospese dalla scuola: identificativo → nome. */
-    private fun suspendedApps(): Map<String, String> {
-        val dpm = getSystemService(DevicePolicyManager::class.java)
-        if (!dpm.isDeviceOwnerApp(packageName)) return emptyMap()
-        val admin = EduWispAdminReceiver.component(this)
-        val pm = packageManager
-        return pm.queryIntentActivities(
-            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),
-            PackageManager.MATCH_ALL,
-        ).map { it.activityInfo.applicationInfo }
-            .distinctBy { it.packageName }
-            .filter {
-                try {
-                    dpm.isPackageSuspended(admin, it.packageName)
-                } catch (e: PackageManager.NameNotFoundException) {
-                    false
-                }
-            }
-            .associate { it.packageName to pm.getApplicationLabel(it).toString() }
     }
 
     /** App obbligatorie non installate (ADR-0019): un pulsante per ciascuna apre lo store. */

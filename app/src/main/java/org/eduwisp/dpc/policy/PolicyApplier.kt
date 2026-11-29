@@ -17,7 +17,7 @@ interface DeviceControls {
     /** Pacchetti con un'icona nella schermata delle app. */
     fun launchablePackages(): Set<String>
 
-    /** Mai da sospendere: l'agente, la schermata Home, le tastiere attive (ADR-0019). */
+    /** Mai da sospendere: l'agente, la schermata Home, le tastiere attive (ADR-0019) e l'app dello studente firmata dal progetto (ADR-0023). */
     fun protectedPackages(): Set<String>
 
     /** Sospende o riattiva i pacchetti; restituisce quelli per cui non è riuscito. */

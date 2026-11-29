@@ -48,7 +48,10 @@ class AppRequestsTest {
     @Test
     fun `lo stato delle richieste arriva con la policy`() {
         val apps = Policy.parse(example("policy-apps")).apps!!
-        assertEquals(mapOf("org.example.dizionario" to "pending"), apps.requests)
+        assertEquals(
+            mapOf("org.example.dizionario" to "pending", "org.example.scacchi" to "rejected"),
+            apps.requests,
+        )
     }
 
     @Test

@@ -49,7 +49,19 @@
     "requests": [
       {
         "id": "org.example.dizionario",
-        "status": "pending"
+        "status": "pending",
+        "name": "Dizionario",
+        "requested_at": "2027-03-01T09:10:00+01:00",
+        "family_support": true
+      },
+      {
+        "id": "org.example.scacchi",
+        "status": "rejected",
+        "name": "Scacchi",
+        "requested_at": "2027-02-20T10:00:00+01:00",
+        "decided_at": "2027-02-21T12:30:00+01:00",
+        "reason": "Non serve per le lezioni: puoi usarla a casa.",
+        "family_support": false
       }
     ]
   }
