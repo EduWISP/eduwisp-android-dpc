@@ -2,6 +2,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <resources>
     <string name="app_name">EduWISP</string>
+    <string name="bridge_permission_label">tablet data for the student app</string>
+    <string name="bridge_permission_description">Lets the EduWISP Student app show the tablet\'s apps, requests and rules.</string>
     <string name="admin_description">Manages the device on behalf of the school, following the rules set by the school.</string>
     <string name="managed_notice">This device is managed by the school with EduWISP. The school only sees technical device data, not personal content.</string>
     <string name="label_server">Server</string>

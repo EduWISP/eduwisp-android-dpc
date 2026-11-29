@@ -19,6 +19,8 @@ Nessun dato personale dello studente: il DPC non conosce nome, classe o account 
 | Modello, versione di Android e dell'agente, impostazioni supportate | Inviati al server | Inventario tecnico e compatibilità delle policy | Secondo le regole del server | Amministratori della scuola |
 | Versione della policy applicata, impostazioni non applicate | Inviati al server | Verifica della conformità | Secondo le regole del server | Amministratori della scuola |
 
+L'app dello studente ([ADR-0023](https://eduwisp.org/docs/decisioni/0023-app-studente/)) legge dal DPC, sullo stesso tablet, solo i dati che il DPC ha già: policy, app sospese, stato delle richieste. Nessun nuovo dato lascia il tablet; il canale è riservato alle app firmate con la stessa chiave.
+
 Backup cloud e trasferimento tra dispositivi sono disattivati (`allowBackup=false`, `data_extraction_rules.xml`): la credenziale non lascia il dispositivo. Il traffico è solo HTTPS con le autorità di certificazione di sistema; l'HTTP in chiaro è consentito solo nella build di debug verso il PC di sviluppo (`10.0.2.2`).
 
 **Base giuridica** e **informativa** sono in carico alla scuola titolare del trattamento ([ADR-0008](https://eduwisp.org/docs/decisioni/0008-conformita-normativa/)); vanno completate prima di qualsiasi uso con studenti reali, insieme alla DPIA.

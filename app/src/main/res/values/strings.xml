@@ -3,6 +3,8 @@
 <!-- Italiano: lingua predefinita del progetto. -->
 <resources>
     <string name="app_name">EduWISP</string>
+    <string name="bridge_permission_label">dati del tablet per l\'app dello studente</string>
+    <string name="bridge_permission_description">Permette all\'app EduWISP Studente di mostrare le app, le richieste e le regole del tablet.</string>
     <string name="admin_description">Gestisce il dispositivo per conto della scuola, secondo le regole impostate dall\'istituto.</string>
     <string name="managed_notice">Questo dispositivo è gestito dalla scuola con EduWISP. La scuola vede solo i dati tecnici del dispositivo, non i contenuti personali.</string>
     <string name="label_server">Server</string>

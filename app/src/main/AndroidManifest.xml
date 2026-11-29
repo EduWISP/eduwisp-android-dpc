@@ -2,6 +2,13 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Canale per l'app dello studente (ADR-0023): solo app firmate con la stessa chiave. -->
+    <permission
+        android:name="org.eduwisp.permission.STUDENT_BRIDGE"
+        android:description="@string/bridge_permission_description"
+        android:label="@string/bridge_permission_label"
+        android:protectionLevel="signature" />
+
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Installazione silenziosa delle app obbligatorie come proprietario del dispositivo (ADR-0020). -->
@@ -75,6 +82,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Il controllo del permesso è anche nel codice: Android non lo applica a call(). -->
+        <provider
+            android:name=".student.StudentBridgeProvider"
+            android:authorities="org.eduwisp.dpc.studente"
+            android:exported="true"
+            android:permission="org.eduwisp.permission.STUDENT_BRIDGE" />
 
         <activity
             android:name=".ui.MainActivity"

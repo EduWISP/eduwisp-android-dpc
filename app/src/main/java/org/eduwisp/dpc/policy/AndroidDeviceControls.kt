@@ -34,8 +34,15 @@ class AndroidDeviceControls(private val context: Context) : DeviceControls {
     override fun protectedPackages(): Set<String> {
         val keyboards = context.getSystemService(InputMethodManager::class.java)
             .enabledInputMethodList.map { it.packageName }
-        return setOf(packageName) + packagesFor(Intent.CATEGORY_HOME) + keyboards
+        return setOf(packageName) + packagesFor(Intent.CATEGORY_HOME) + keyboards + projectApps()
     }
+
+    /**
+     * App del progetto per il tablet (ADR-0023), solo se firmate con la stessa chiave del DPC:
+     * un'app qualsiasi con lo stesso nome di pacchetto resta sospendibile.
+     */
+    private fun projectApps(): Set<String> =
+        PROJECT_APPS.filter { pm.checkSignatures(packageName, it) == PackageManager.SIGNATURE_MATCH }.toSet()
 
     override fun setPackagesSuspended(packages: Set<String>, suspended: Boolean): Set<String> {
         if (packages.isEmpty()) return emptySet()
@@ -68,5 +75,10 @@ class AndroidDeviceControls(private val context: Context) : DeviceControls {
         )) {
             if (blocked) dpm.addUserRestriction(admin, restriction) else dpm.clearUserRestriction(admin, restriction)
         }
+    }
+
+    companion object {
+        /** L'app dello studente (ADR-0023). */
+        val PROJECT_APPS = setOf("org.eduwisp.studente")
     }
 }
