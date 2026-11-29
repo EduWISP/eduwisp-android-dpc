@@ -4,6 +4,9 @@ package org.eduwisp.dpc
 
 import org.eduwisp.dpc.install.AppInstaller
 import org.eduwisp.dpc.install.InstallOutcome
+import org.eduwisp.dpc.install.isNewer
+import org.eduwisp.dpc.install.recentAttempt
+import org.eduwisp.dpc.install.updateCandidate
 import org.eduwisp.dpc.install.sameServer
 import org.eduwisp.dpc.policy.PolicyApplier
 import org.eduwisp.dpc.protocol.AgentInfo
@@ -18,6 +21,9 @@ import org.junit.Test
 
 class FakeInstaller(var outcome: InstallOutcome = InstallOutcome.Started) : AppInstaller {
     val installed = mutableListOf<String>()
+    /** App installate con un APK diverso da quello del server. */
+    var outdated = emptySet<String>()
+    override fun needsUpdate(app: AllowedApp) = app.id in outdated
     val icons = mutableListOf<String>()
     override fun install(app: AllowedApp, deviceToken: String): InstallOutcome {
         installed += app.id
@@ -75,6 +81,40 @@ class InstallTest {
         val issues = server.requests.last().third!!.getJSONArray("non_compliance").asList()
         assertTrue(mapOf("setting" to "apps_required", "reason" to "failed") in issues)
         assertTrue(store.lastError!!.contains("impronta"))
+    }
+
+    @Test
+    fun `aggiorna le obbligatorie gia installate se l APK del server e diverso`() {
+        val controls = FakeControls().apply { launchable = launchable + "org.example.atlante" }
+        fun agente() = Agent(
+            store, PolicyApplier(controls), AgentInfo("0.7.0", "15", "Emulatore"),
+            clientFor = { ProtocolClient(it, server) }, now = { 42L }, installer = installer,
+        )
+        agente().sync()
+        assertTrue(installer.installed.isEmpty()) // installata e uguale: niente da fare
+        installer.outdated = setOf("org.example.atlante", "com.microsoft.teams")
+        agente().sync()
+        // Teams non ha APK sul server: solo il pulsante «Installa»
+        assertEquals(listOf("org.example.atlante"), installer.installed)
+        assertEquals(listOf("com.microsoft.teams"), store.missingRequiredApps.map { it.id })
+    }
+
+    @Test
+    fun `aggiornamento solo verso versioni piu recenti e senza riscaricare`() {
+        assertTrue(updateCandidate("aaa", "bbb", null))
+        assertFalse(updateCandidate("bbb", "bbb", null)) // stesso APK
+        assertFalse(updateCandidate("aaa", "bbb", "bbb")) // già scartato
+        assertTrue(updateCandidate("aaa", "ccc", "bbb")) // nuovo APK sul server: si riprova
+        assertFalse(updateCandidate(null, "bbb", null)) // impronta non leggibile
+        assertTrue(isNewer(3, 2))
+        assertFalse(isNewer(2, 2))
+        assertFalse(isNewer(1, 2))
+        assertTrue(isNewer(1, null))
+        // Attesa tra due tentativi solo per lo stesso APK
+        assertTrue(recentAttempt("bbb:1000", "bbb", 2000))
+        assertFalse(recentAttempt("bbb:1000", "ccc", 2000))
+        assertFalse(recentAttempt("bbb:1000", "bbb", 1000 + 11 * 60 * 1000))
+        assertFalse(recentAttempt(null, "bbb", 2000))
     }
 
     @Test

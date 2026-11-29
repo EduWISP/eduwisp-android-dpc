@@ -74,6 +74,10 @@ Il DPC espone `StudentBridgeProvider` (autorità `org.eduwisp.dpc.studente`) all
 
 Il provider avvisa con `notifyChange` sull'URI `content://org.eduwisp.dpc.studente` quando cambiano policy, stato o richieste.
 
+## App obbligatorie: installazione e aggiornamento
+
+Le app obbligatorie con APK sul server (ADR-0020, compresa l'app dello studente, ADR-0023) si installano se mancano e si **aggiornano** se l'APK installato ha un'impronta diversa da quella nella policy. Il DPC scarica l'APK con la credenziale del tablet, verifica impronta e nome del pacchetto e installa **solo una versione più recente** (`versionCode` maggiore): non torna mai indietro. Se l'APK non è più recente o Android rifiuta l'aggiornamento (per esempio per una firma diversa), lo ricorda e non lo riscarica finché l'impronta sul server non cambia.
+
 ## Ancora da fare
 
 - Firma della release e build riproducibili (F-Droid)

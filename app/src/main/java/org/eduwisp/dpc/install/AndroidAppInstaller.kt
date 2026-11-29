@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import org.eduwisp.dpc.protocol.AllowedApp
@@ -22,28 +23,41 @@ private const val TAG = "EduWISP"
 private const val MAX_APK_BYTES = 300L * 1024 * 1024
 private const val RETRY_AFTER_MS = 10 * 60 * 1000L
 
+/** [saved] è «impronta:millisecondi» dell'ultimo tentativo. */
+internal fun recentAttempt(saved: String?, sha256: String, now: Long): Boolean {
+    val (sha, quando) = saved?.split(":", limit = 2)?.takeIf { it.size == 2 } ?: return false
+    return sha == sha256 && now - (quando.toLongOrNull() ?: 0) < RETRY_AFTER_MS
+}
+
 /**
  * Scarica l'APK dal server della scuola con la credenziale del dispositivo, ne verifica
  * l'impronta SHA-256 e il nome del pacchetto, e lo installa in silenzio come proprietario
- * del dispositivo (ADR-0020).
+ * del dispositivo (ADR-0020). Aggiorna anche le app già installate, ma solo a una versione
+ * più recente.
  */
 class AndroidAppInstaller(private val context: Context, private val serverUrl: String) : AppInstaller {
-    private val prefs = context.getSharedPreferences("installazioni", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     override fun install(app: AllowedApp, deviceToken: String): InstallOutcome {
         val apk = app.install ?: return InstallOutcome.Failed("nessun APK")
         if (!sameServer(serverUrl, apk.url)) return InstallOutcome.Failed("APK fuori dal server della scuola")
-        val ultimo = prefs.getLong(app.id, 0)
-        if (System.currentTimeMillis() - ultimo < RETRY_AFTER_MS) return InstallOutcome.Pending
+        // Stesso APK già avviato da poco: si aspetta. Un APK nuovo (altra impronta) parte subito.
+        if (recentAttempt(prefs.getString("tentativo:${app.id}", null), apk.sha256, System.currentTimeMillis())) {
+            return InstallOutcome.Pending
+        }
         val dir = File(context.cacheDir, "apk").apply { mkdirs() }
         val file = File(dir, "${app.id}.apk")
         try {
             val digest = download(apk.url, deviceToken, file, apk.size)
             if (digest != apk.sha256) return InstallOutcome.Failed("impronta dell'APK diversa")
             val info = context.packageManager.getPackageArchiveInfo(file.path, 0)
-            if (info?.packageName != app.id) return InstallOutcome.Failed("APK di un'altra app")
-            commit(app.id, file)
-            prefs.edit().putLong(app.id, System.currentTimeMillis()).apply()
+            if (info == null || info.packageName != app.id) return InstallOutcome.Failed("APK di un'altra app")
+            if (!isNewer(info.longVersionCode, installedVersion(app.id))) {
+                skip(app.id, apk.sha256)
+                return InstallOutcome.UpToDate
+            }
+            commit(app.id, file, apk.sha256)
+            prefs.edit().putString("tentativo:${app.id}", "${apk.sha256}:${System.currentTimeMillis()}").apply()
             return InstallOutcome.Started
         } catch (e: IOException) {
             return InstallOutcome.Failed("download: ${e.message}")
@@ -53,6 +67,44 @@ class AndroidAppInstaller(private val context: Context, private val serverUrl: S
             file.delete()
         }
     }
+
+    override fun needsUpdate(app: AllowedApp): Boolean {
+        val apk = app.install ?: return false
+        val info = packageInfo(app.id) ?: return false
+        val source = info.applicationInfo?.sourceDir ?: return false
+        return updateCandidate(installedSha256(app.id, source, info.lastUpdateTime), apk.sha256, skipped(context, app.id))
+    }
+
+    private fun packageInfo(id: String) = try {
+        context.packageManager.getPackageInfo(id, 0)
+    } catch (e: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    private fun installedVersion(id: String): Long? = packageInfo(id)?.longVersionCode
+
+    /** Impronta dell'APK installato, ricalcolata solo quando l'app cambia. */
+    private fun installedSha256(id: String, source: String, updated: Long): String? {
+        val key = "impronta:$id"
+        prefs.getString(key, null)?.split(":", limit = 2)?.let { (quando, sha) ->
+            if (quando == updated.toString()) return sha
+        }
+        return try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            DigestInputStream(File(source).inputStream(), digest).use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (input.read(buffer) >= 0) Unit
+            }
+            digest.digest().joinToString("") { "%02x".format(it) }
+                .also { prefs.edit().putString(key, "$updated:$it").apply() }
+        } catch (e: IOException) {
+            null
+        } catch (e: SecurityException) {
+            null
+        }
+    }
+
+    private fun skip(id: String, sha256: String) = skip(context, id, sha256)
 
     private fun download(url: String, token: String, file: File, expected: Long?): String {
         val connection = URL(url).openConnection() as HttpURLConnection
@@ -84,7 +136,7 @@ class AndroidAppInstaller(private val context: Context, private val serverUrl: S
         }
     }
 
-    private fun commit(packageName: String, file: File) {
+    private fun commit(packageName: String, file: File, sha256: String) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(packageName)
@@ -98,7 +150,9 @@ class AndroidAppInstaller(private val context: Context, private val serverUrl: S
                 file.inputStream().use { it.copyTo(out) }
                 session.fsync(out)
             }
-            val intent = Intent(context, InstallResultReceiver::class.java).setPackage(context.packageName)
+            val intent = Intent(context, InstallResultReceiver::class.java)
+                .setPackage(context.packageName)
+                .putExtra(EXTRA_SHA256, sha256)
             val pending = PendingIntent.getBroadcast(
                 context,
                 sessionId,
@@ -139,8 +193,18 @@ class AndroidAppInstaller(private val context: Context, private val serverUrl: S
     }
 
     companion object {
+        const val EXTRA_SHA256 = "org.eduwisp.dpc.SHA256"
+        private const val PREFS = "installazioni"
+
         fun iconFile(context: Context, id: String) =
             File(File(context.filesDir, "icone").apply { mkdirs() }, "$id.img")
+
+        /** APK del server da non riprovare finché la sua impronta non cambia. */
+        fun skip(context: Context, id: String, sha256: String) =
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("salta:$id", sha256).apply()
+
+        fun skipped(context: Context, id: String): String? =
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("salta:$id", null)
     }
 }
 
@@ -151,6 +215,10 @@ class InstallResultReceiver : BroadcastReceiver() {
         val name = intent.getStringExtra(PackageInstaller.EXTRA_PACKAGE_NAME)
         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
         Log.i(TAG, "Installazione di $name: stato $status ${message.orEmpty()}")
+        if (status != PackageInstaller.STATUS_SUCCESS && name != null) {
+            // Per esempio firma diversa: non si riscarica lo stesso APK a ogni ciclo.
+            intent.getStringExtra(AndroidAppInstaller.EXTRA_SHA256)?.let { AndroidAppInstaller.skip(context, name, it) }
+        }
         if (status == PackageInstaller.STATUS_SUCCESS && name != null) {
             // Lo studente non deve più vedere «Installa» per un'app appena installata.
             val store = PrefsAgentStore(context)
