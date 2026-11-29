@@ -37,6 +37,9 @@ data class StudentViewInput(
 
 const val BRIDGE_VERSION = 1
 
+/** App della piattaforma (il DPC e l'app dello studente): lo studente non le vede nell'elenco. */
+private val PLATFORM_APPS = setOf("org.eduwisp.dpc", "org.eduwisp.studente")
+
 fun studentView(input: StudentViewInput): JSONObject {
     val policy = parse(input.policyJson)
     val apps = policy?.optJSONObject("apps")
@@ -51,7 +54,7 @@ fun studentView(input: StudentViewInput): JSONObject {
         .put("settings", settings(policy?.optJSONObject("settings")))
 
     val allowed = JSONArray()
-    allowedApps(apps, input.nowMillis).forEach { a ->
+    allowedApps(apps, input.nowMillis).filter { it.getString("id") !in PLATFORM_APPS }.forEach { a ->
         val id = a.getString("id")
         allowed.put(
             JSONObject()

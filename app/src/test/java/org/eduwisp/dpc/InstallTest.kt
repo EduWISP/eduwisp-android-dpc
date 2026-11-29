@@ -100,6 +100,23 @@ class InstallTest {
     }
 
     @Test
+    fun `il DPC si aggiorna per ultimo`() {
+        server.policy = 200 to """{"protocol_version":"0","policy_version":8,"poll_interval_seconds":900,"settings":{},
+            "apps":{"mode":"allowlist","allowed":[
+              {"id":"org.eduwisp.dpc","required":true,"name":"EduWISP DPC",
+               "install":{"url":"https://demo.eduwisp.org/api/protocol/v0/apps/dpc/apk","sha256":"${"a".repeat(64)}","size":5}},
+              {"id":"org.eduwisp.studente","required":true,"name":"EduWISP Studente",
+               "install":{"url":"https://demo.eduwisp.org/api/protocol/v0/apps/studente/apk","sha256":"${"b".repeat(64)}","size":5}}]}}"""
+        val controls = FakeControls().apply { launchable = launchable + "org.eduwisp.studente" }
+        installer.outdated = setOf("org.eduwisp.dpc", "org.eduwisp.studente")
+        Agent(
+            store, PolicyApplier(controls), AgentInfo("0.8.0", "15", "Emulatore"),
+            clientFor = { ProtocolClient(it, server) }, now = { 42L }, installer = installer,
+        ).sync()
+        assertEquals(listOf("org.eduwisp.studente", "org.eduwisp.dpc"), installer.installed)
+    }
+
+    @Test
     fun `aggiornamento solo verso versioni piu recenti e senza riscaricare`() {
         assertTrue(updateCandidate("aaa", "bbb", null))
         assertFalse(updateCandidate("bbb", "bbb", null)) // stesso APK

@@ -55,7 +55,11 @@ class Agent(
         store.missingRequiredApps = missing
         // App obbligatorie (ADR-0020): con l'APK si installano da sole, già al primo ciclo
         // dopo la registrazione; senza APK lo studente vede il pulsante «Installa».
-        val installIssues = installRequired(missing + updates(policy, missing), token)
+        // Il DPC per ultimo: quando si aggiorna, Android ne chiude il processo.
+        val installIssues = installRequired(
+            (missing + updates(policy, missing)).sortedBy { it.id == SELF },
+            token,
+        )
         store.policyVersionApplied = policy.policyVersion
         store.pollIntervalSeconds = policy.pollIntervalSeconds
         store.nonCompliance = issues.map { "${it.setting}:${it.reason.wire}" }
@@ -161,5 +165,10 @@ class Agent(
     private fun unreachable(result: Result.Unreachable): Outcome {
         store.lastError = result.reason
         return Outcome.RETRY
+    }
+
+    private companion object {
+        /** Il DPC si aggiorna da solo con l'APK del server, come le app obbligatorie. */
+        const val SELF = "org.eduwisp.dpc"
     }
 }
