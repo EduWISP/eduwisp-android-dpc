@@ -10,6 +10,7 @@ import org.eduwisp.dpc.protocol.NonCompliance
 import org.eduwisp.dpc.protocol.NonComplianceReason
 import org.eduwisp.dpc.protocol.AgentInfo
 import org.eduwisp.dpc.protocol.EnrollmentRequest
+import org.eduwisp.dpc.protocol.Policy
 import org.eduwisp.dpc.protocol.ProtocolClient
 import org.eduwisp.dpc.protocol.Result
 import org.eduwisp.dpc.protocol.StatusReport
@@ -54,7 +55,7 @@ class Agent(
         store.missingRequiredApps = missing
         // App obbligatorie (ADR-0020): con l'APK si installano da sole, già al primo ciclo
         // dopo la registrazione; senza APK lo studente vede il pulsante «Installa».
-        val installIssues = installRequired(missing, token)
+        val installIssues = installRequired(missing + updates(policy, missing), token)
         store.policyVersionApplied = policy.policyVersion
         store.pollIntervalSeconds = policy.pollIntervalSeconds
         store.nonCompliance = issues.map { "${it.setting}:${it.reason.wire}" }
@@ -89,6 +90,14 @@ class Agent(
 
     /** Ultimo errore di installazione del ciclo: resta visibile anche se lo stato è stato inviato. */
     private var installError: String? = null
+
+    /** App obbligatorie già installate con un APK più recente sul server (ADR-0020). */
+    private fun updates(policy: Policy, missing: List<AllowedApp>): List<AllowedApp> {
+        val installer = installer ?: return emptyList()
+        val mancanti = missing.map { it.id }.toSet()
+        return policy.apps?.allowed.orEmpty()
+            .filter { it.required && it.install != null && it.id !in mancanti && installer.needsUpdate(it) }
+    }
 
     private fun installRequired(missing: List<AllowedApp>, token: String): List<NonCompliance> {
         val installer = installer ?: return emptyList()

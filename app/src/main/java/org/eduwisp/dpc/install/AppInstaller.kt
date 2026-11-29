@@ -15,6 +15,9 @@ sealed interface InstallOutcome {
     data object Pending : InstallOutcome
 
     data class Failed(val reason: String) : InstallOutcome
+
+    /** L'APK del server non è più recente di quello installato: nessuna installazione. */
+    data object UpToDate : InstallOutcome
 }
 
 /** Installazione silenziosa delle app obbligatorie: in produzione PackageInstaller, nei test un finto. */
@@ -23,7 +26,22 @@ interface AppInstaller {
 
     /** Scarica e conserva il logo dell'app (facoltativo). */
     fun fetchIcon(app: AllowedApp) {}
+
+    /** App obbligatoria già installata ma diversa dall'APK del server: da aggiornare. */
+    fun needsUpdate(app: AllowedApp): Boolean = false
 }
+
+/**
+ * Un'app installata va confrontata con l'APK del server solo se le impronte sono diverse e
+ * quell'APK non è già stato scartato (versione non più recente o aggiornamento rifiutato da
+ * Android): così non si riscarica lo stesso APK a ogni ciclo.
+ */
+fun updateCandidate(installedSha: String?, serverSha: String, skippedSha: String?): Boolean =
+    installedSha != null && installedSha != serverSha && skippedSha != serverSha
+
+/** Si installa solo una versione più recente: mai tornare indietro (ADR-0020). */
+fun isNewer(archiveVersion: Long, installedVersion: Long?): Boolean =
+    installedVersion == null || archiveVersion > installedVersion
 
 /** L'APK si scarica solo dallo stesso server della scuola, mai da indirizzi di terzi. */
 fun sameServer(serverUrl: String, url: String): Boolean = try {
