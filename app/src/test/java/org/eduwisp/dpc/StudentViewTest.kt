@@ -21,6 +21,8 @@ class StudentViewTest {
          "apps":{"mode":"allowlist",
            "allowed":[
              {"id":"org.example.atlante","name":"Atlante","required":true},
+             {"id":"org.eduwisp.dpc","name":"EduWISP DPC","required":true},
+             {"id":"org.eduwisp.studente","name":"EduWISP Studente","required":true},
              {"id":"org.wikipedia","until":"2027-03-02T11:00:00+01:00"},
              {"id":"org.example.scaduta","until":"2027-03-02T09:00:00+01:00"}],
            "blocked":["com.snapchat.android"],

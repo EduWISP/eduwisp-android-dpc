@@ -78,6 +78,8 @@ Il provider avvisa con `notifyChange` sull'URI `content://org.eduwisp.dpc.studen
 
 Le app obbligatorie con APK sul server (ADR-0020, compresa l'app dello studente, ADR-0023) si installano se mancano e si **aggiornano** se l'APK installato ha un'impronta diversa da quella nella policy. Il DPC scarica l'APK con la credenziale del tablet, verifica impronta e nome del pacchetto e installa **solo una versione più recente** (`versionCode` maggiore): non torna mai indietro. Se l'APK non è più recente o Android rifiuta l'aggiornamento (per esempio per una firma diversa), lo ricorda e non lo riscarica finché l'impronta sul server non cambia.
 
+Lo stesso vale per il **DPC stesso**: il server lo mette nella policy come app della piattaforma (`EDUWISP_DPC_APK` in eduwisp-apps) e il DPC si reinstalla in silenzio quando trova una versione più recente firmata con la stessa chiave. Lo fa per ultimo nel ciclo, perché Android ne chiude il processo; il servizio periodico riparte da solo.
+
 ## Ancora da fare
 
 - Firma della release e build riproducibili (F-Droid)
