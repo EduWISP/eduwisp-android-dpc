@@ -21,9 +21,13 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.time.OffsetDateTime
+import kotlin.concurrent.thread
 import org.eduwisp.dpc.R
 import org.eduwisp.dpc.install.AndroidAppInstaller
 import org.eduwisp.dpc.protocol.FamilyAccessChoice
+import org.eduwisp.dpc.protocol.ProtocolClient
+import org.eduwisp.dpc.protocol.Result
+import org.eduwisp.dpc.protocol.StudentAssignment
 import org.eduwisp.dpc.store.PrefsAgentStore
 import org.eduwisp.dpc.student.suspendedApps
 import org.eduwisp.dpc.sync.AppRequestWorker
@@ -39,6 +43,7 @@ class MainActivity : Activity() {
         setContentView(R.layout.activity_main)
         store = PrefsAgentStore(this)
         findViewById<Button>(R.id.sync).setOnClickListener { Sync.runNow(this) }
+        findViewById<Button>(R.id.assign_send).setOnClickListener { assign() }
         findViewById<Button>(R.id.family_allow).setOnClickListener { askConfirmation(true) }
         findViewById<Button>(R.id.family_deny).setOnClickListener { askConfirmation(false) }
         savedInstanceState?.let { if (it.containsKey(KEY_CHOICE)) choiceInProgress = it.getBoolean(KEY_CHOICE) }
@@ -123,9 +128,51 @@ class MainActivity : Activity() {
             )
         }
         findViewById<TextView>(R.id.details).text = lines.joinToString("\n")
+        findViewById<View>(R.id.assign_section).visibility = if (store.assignmentRequested) View.VISIBLE else View.GONE
         renderFamily()
         renderRequired()
         renderBlocked()
+    }
+
+    /** Assegna il tablet allo studente; i dati scritti non si salvano sul tablet. */
+    private fun assign() {
+        val who = findViewById<EditText>(R.id.assign_who)
+        val birth = findViewById<EditText>(R.id.assign_birth)
+        val state = findViewById<TextView>(R.id.assign_state)
+        val send = findViewById<Button>(R.id.assign_send)
+        val request = StudentAssignment.from(who.text.toString(), birth.text.toString())
+        val server = store.serverUrl
+        val token = store.deviceToken
+        if (request == null || server == null || token == null) {
+            state.setText(R.string.assign_check)
+            return
+        }
+        send.isEnabled = false
+        state.setText(R.string.assign_wait)
+        thread {
+            val result = ProtocolClient(server).assign(token, request)
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                send.isEnabled = true
+                when (result) {
+                    is Result.Ok -> {
+                        who.text.clear()
+                        birth.text.clear()
+                        store.assignmentRequested = false
+                        Sync.runNow(this)
+                        AlertDialog.Builder(this)
+                            .setTitle(R.string.assign_done)
+                            .setMessage(getString(R.string.assign_done_text, result.value.first, result.value.second))
+                            .setPositiveButton(android.R.string.ok, null)
+                            .show()
+                    }
+                    is Result.Rejected -> state.setText(
+                        if (result.error.code == "assignment_closed") R.string.assign_closed else R.string.assign_not_found,
+                    )
+                    is Result.Unreachable -> state.setText(R.string.assign_offline)
+                }
+            }
+        }
     }
 
     /** App sospese e richieste alla scuola (ADR-0021). */

@@ -47,7 +47,7 @@ class PolicyApplier(private val controls: DeviceControls) {
     )
 
     /** Capacità dichiarate alla registrazione: `setting:<nome>` e `apps:allowlist`. */
-    val capabilities: List<String> = handlers.keys.sorted().map { "setting:$it" } + APPS_CAPABILITY
+    val capabilities: List<String> = handlers.keys.sorted().map { "setting:$it" } + APPS_CAPABILITY + "assignment:student"
 
     fun apply(policy: Policy, nowMillis: Long = System.currentTimeMillis()): List<NonCompliance> {
         val issues = applySettings(policy)

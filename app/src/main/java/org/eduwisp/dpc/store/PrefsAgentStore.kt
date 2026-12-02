@@ -49,6 +49,9 @@ class PrefsAgentStore(context: Context) : AgentStore {
         get() = prefs.getString("family_access_granted", null)?.toBooleanStrictOrNull()
         set(value) = prefs.edit().putString("family_access_granted", value?.toString()).apply()
     override var lastPolicyJson by string("last_policy")
+    override var assignmentRequested: Boolean
+        get() = prefs.getBoolean("assignment_requested", false)
+        set(value) = prefs.edit().putBoolean("assignment_requested", value).apply()
     override var nextAppExpiryMillis: Long?
         get() = prefs.getLong("next_app_expiry", 0).takeIf { it > 0 }
         set(value) = prefs.edit().putLong("next_app_expiry", value ?: 0).apply()

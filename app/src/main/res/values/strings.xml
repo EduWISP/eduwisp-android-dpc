@@ -56,4 +56,15 @@
     <string name="blocked_dialog_hint">Perché ti serve? (facoltativo)</string>
     <string name="blocked_dialog_send">Invia</string>
     <string name="blocked_dialog_cancel">Annulla</string>
+    <string name="assign_title">Di chi è questo tablet?</string>
+    <string name="assign_who">Matricola, oppure nome e cognome</string>
+    <string name="assign_birth">Data di nascita (10/05/2012)</string>
+    <string name="assign_send">Conferma</string>
+    <string name="assign_wait">Un attimo…</string>
+    <string name="assign_check">Controlla: servono la matricola (o nome e cognome) e la data di nascita.</string>
+    <string name="assign_not_found">Dati non riconosciuti. Ricontrolla o chiedi al reparto IT.</string>
+    <string name="assign_closed">Ora può farlo solo il reparto IT della scuola.</string>
+    <string name="assign_offline">Nessuna connessione: riprova tra poco.</string>
+    <string name="assign_done">Fatto!</string>
+    <string name="assign_done_text">Tablet assegnato a %1$s, %2$s. Se non sei tu, dillo subito al reparto IT.</string>
 </resources>

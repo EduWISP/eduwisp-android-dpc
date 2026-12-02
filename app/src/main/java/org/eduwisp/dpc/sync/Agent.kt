@@ -65,6 +65,7 @@ class Agent(
         store.nonCompliance = issues.map { "${it.setting}:${it.reason.wire}" }
 
         // Studenti maggiorenni (ADR-0018): la scelta si invia solo se il server la chiede.
+        store.assignmentRequested = policy.assignmentRequested
         store.familyAccessRequested = policy.familyAccess != null
         store.familyAccessGranted = policy.familyAccess?.granted
         if (policy.familyAccess == null) store.pendingFamilyChoice = null

@@ -115,6 +115,7 @@ class AgentTest {
                 "setting:screen_capture_disabled",
                 "setting:vpn_config_disabled",
                 "apps:allowlist",
+                "assignment:student",
             ),
             body!!.getJSONArray("capabilities").asList(),
         )

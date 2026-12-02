@@ -3,6 +3,7 @@
 package org.eduwisp.dpc.sync
 
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -21,6 +22,7 @@ import org.eduwisp.dpc.policy.LocalPolicy
 import org.eduwisp.dpc.policy.PolicyApplier
 import org.eduwisp.dpc.protocol.AgentInfo
 import org.eduwisp.dpc.store.PrefsAgentStore
+import org.eduwisp.dpc.ui.MainActivity
 import java.util.concurrent.TimeUnit
 
 class AppExpiryWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
@@ -41,7 +43,14 @@ class SyncWorker(context: Context, params: WorkerParameters) : Worker(context, p
             installer = installer,
         )
         // Un ciclo alla volta: due registrazioni parallele creerebbero due dispositivi sul server.
+        val before = store.assignmentRequested
         val outcome = synchronized(LOCK) { agent.sync() }
+        // Appena registrato: la schermata si apre da sola (a un device owner Android lo consente).
+        if (!before && store.assignmentRequested) {
+            applicationContext.startActivity(
+                Intent(applicationContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
         Sync.schedule(applicationContext, store.pollIntervalSeconds)
         Sync.scheduleAppExpiry(applicationContext, store.nextAppExpiryMillis, System.currentTimeMillis())
         return when (outcome) {

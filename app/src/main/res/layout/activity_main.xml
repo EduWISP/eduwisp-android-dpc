@@ -35,6 +35,54 @@
             android:textColor="#B3261E"
             android:visibility="gone" />
 
+        <LinearLayout
+            android:id="@+id/assign_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/assign_title"
+                android:textAppearance="?android:attr/textAppearanceLarge"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/assign_who"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/assign_who"
+                android:importantForAutofill="no"
+                android:inputType="textPersonName|textNoSuggestions"
+                android:maxLength="150"
+                android:minHeight="56dp" />
+
+            <EditText
+                android:id="@+id/assign_birth"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/assign_birth"
+                android:importantForAutofill="no"
+                android:inputType="date"
+                android:maxLength="10"
+                android:minHeight="56dp" />
+
+            <Button
+                android:id="@+id/assign_send"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
+                android:text="@string/assign_send" />
+
+            <TextView
+                android:id="@+id/assign_state"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
         <TextView
             android:id="@+id/details"
             android:layout_width="match_parent"

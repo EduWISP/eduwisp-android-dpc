@@ -36,6 +36,8 @@ interface AgentStore {
     var missingRequiredApps: List<AllowedApp>
     /** Stato delle richieste di app secondo il server (ADR-0021). */
     var requestStatuses: Map<String, String>
+    /** Il tablet aspetta i dati dello studente per assegnarsi da solo. */
+    var assignmentRequested: Boolean
 }
 
 class MemoryAgentStore : AgentStore {
@@ -56,6 +58,7 @@ class MemoryAgentStore : AgentStore {
     override var nextAppExpiryMillis: Long? = null
     override var missingRequiredApps: List<AllowedApp> = emptyList()
     override var requestStatuses: Map<String, String> = emptyMap()
+    override var assignmentRequested: Boolean = false
 }
 
 const val DEFAULT_POLL_SECONDS = 900

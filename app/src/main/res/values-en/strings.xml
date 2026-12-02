@@ -55,4 +55,15 @@
     <string name="blocked_dialog_hint">Why do you need it? (optional)</string>
     <string name="blocked_dialog_send">Send</string>
     <string name="blocked_dialog_cancel">Cancel</string>
+    <string name="assign_title">Whose tablet is this?</string>
+    <string name="assign_who">Student number, or first and last name</string>
+    <string name="assign_birth">Date of birth (10/05/2012)</string>
+    <string name="assign_send">Confirm</string>
+    <string name="assign_wait">One moment…</string>
+    <string name="assign_check">Check: student number (or full name) and date of birth are needed.</string>
+    <string name="assign_not_found">Details not recognised. Check them or ask the IT department.</string>
+    <string name="assign_closed">Only the school IT department can do this now.</string>
+    <string name="assign_offline">No connection: try again shortly.</string>
+    <string name="assign_done">Done!</string>
+    <string name="assign_done_text">Tablet assigned to %1$s, %2$s. If this is not you, tell the IT department right away.</string>
 </resources>
