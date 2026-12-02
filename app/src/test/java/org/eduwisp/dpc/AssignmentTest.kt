@@ -3,6 +3,7 @@
 package org.eduwisp.dpc
 
 import org.eduwisp.dpc.protocol.StudentAssignment
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -16,5 +17,13 @@ class AssignmentTest {
         assertNull(StudentAssignment.from("", "10/05/2012"))
         assertNull(StudentAssignment.from("A123", "31/02/2012"))
         assertNull(StudentAssignment.from("A123", ""))
+    }
+
+    @Test
+    fun `il messaggio inviato è quello del protocollo`() {
+        val example = JSONObject(javaClass.getResource("/protocol/v0/student-assignment.json")!!.readText())
+        val sent = StudentAssignment("A123", null, "2012-05-10").toJson()
+        fun fields(j: JSONObject) = j.keys().asSequence().associateWith { j.get(it) }
+        assertEquals(fields(example), fields(sent))
     }
 }
