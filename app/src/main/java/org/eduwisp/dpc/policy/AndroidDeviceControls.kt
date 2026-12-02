@@ -64,6 +64,10 @@ class AndroidDeviceControls(private val context: Context) : DeviceControls {
     override fun setPrivateDnsConfigDisabled(disabled: Boolean) =
         restriction(UserManager.DISALLOW_CONFIG_PRIVATE_DNS, disabled)
 
+    /** Nessun account aggiunto o tolto dallo studente; gli account già presenti restano. */
+    override fun setAccountsConfigDisabled(disabled: Boolean) =
+        restriction(UserManager.DISALLOW_MODIFY_ACCOUNTS, disabled)
+
     private fun restriction(name: String, on: Boolean) {
         if (on) dpm.addUserRestriction(admin, name) else dpm.clearUserRestriction(admin, name)
     }

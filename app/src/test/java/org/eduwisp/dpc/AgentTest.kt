@@ -44,6 +44,8 @@ class FakeControls(override var isDeviceOwner: Boolean = true) : DeviceControls 
     var privateDns: Boolean? = null
     override fun setVpnConfigDisabled(disabled: Boolean) { vpn = disabled }
     override fun setPrivateDnsConfigDisabled(disabled: Boolean) { privateDns = disabled }
+    var accounts: Boolean? = null
+    override fun setAccountsConfigDisabled(disabled: Boolean) { accounts = disabled }
 }
 
 /** Server finto: risponde secondo la rotta e registra le richieste ricevute. */
@@ -107,6 +109,7 @@ class AgentTest {
         assertNull(bearer)
         assertEquals(
             listOf(
+                "setting:accounts_config_disabled",
                 "setting:camera_disabled",
                 "setting:private_dns_config_disabled",
                 "setting:screen_capture_disabled",

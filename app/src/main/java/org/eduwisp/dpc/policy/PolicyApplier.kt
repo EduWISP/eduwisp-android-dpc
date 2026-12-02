@@ -26,6 +26,7 @@ interface DeviceControls {
     fun setUnknownSourcesBlocked(blocked: Boolean)
     fun setVpnConfigDisabled(disabled: Boolean)
     fun setPrivateDnsConfigDisabled(disabled: Boolean)
+    fun setAccountsConfigDisabled(disabled: Boolean)
 }
 
 /**
@@ -42,6 +43,7 @@ class PolicyApplier(private val controls: DeviceControls) {
         "screen_capture_disabled" to Handler(false) { controls.setScreenCaptureDisabled(it) },
         "vpn_config_disabled" to Handler(false) { controls.setVpnConfigDisabled(it) },
         "private_dns_config_disabled" to Handler(false) { controls.setPrivateDnsConfigDisabled(it) },
+        "accounts_config_disabled" to Handler(false) { controls.setAccountsConfigDisabled(it) },
     )
 
     /** Capacità dichiarate alla registrazione: `setting:<nome>` e `apps:allowlist`. */
