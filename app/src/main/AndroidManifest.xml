@@ -72,6 +72,16 @@
             </intent-filter>
         </receiver>
 
+        <!-- Novità a schermo acceso: lo tiene attivo Android per il device owner. -->
+        <service
+            android:name=".sync.NewsService"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_SERVICE" />
+            </intent-filter>
+        </service>
+
         <!-- Esito delle installazioni silenziose delle app obbligatorie (ADR-0020). -->
         <receiver
             android:name=".install.InstallResultReceiver"
