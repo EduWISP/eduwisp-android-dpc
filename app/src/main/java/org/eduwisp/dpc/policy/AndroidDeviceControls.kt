@@ -7,7 +7,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.UserManager
+import android.telecom.TelecomManager
 import android.view.inputmethod.InputMethodManager
 import org.eduwisp.dpc.EduWispAdminReceiver
 import org.eduwisp.dpc.R
@@ -34,7 +36,23 @@ class AndroidDeviceControls(private val context: Context) : DeviceControls {
     override fun protectedPackages(): Set<String> {
         val keyboards = context.getSystemService(InputMethodManager::class.java)
             .enabledInputMethodList.map { it.packageName }
-        return setOf(packageName) + packagesFor(Intent.CATEGORY_HOME) + keyboards + projectApps()
+        return setOf(packageName) + packagesFor(Intent.CATEGORY_HOME) + keyboards + projectApps() + phoneApps()
+    }
+
+    /**
+     * Con una SIM i numeri di emergenza si devono sempre poter chiamare: le app di sistema per
+     * telefonare non si sospendono, qualunque sia la marca. Sui tablet solo Wi-Fi non servono.
+     */
+    private fun phoneApps(): Set<String> {
+        if (!pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) return emptySet()
+        val number = Uri.parse("tel:112")
+        val system = listOf(
+            Intent(Intent.ACTION_DIAL, number),
+            Intent("com.android.phone.EmergencyDialer.DIAL"),
+            Intent("android.intent.action.DIAL_EMERGENCY"),
+            Intent("android.intent.action.CALL_EMERGENCY", number),
+        ).flatMap { pm.queryIntentActivities(it, 0) }.map { it.activityInfo.packageName }.filter(::isSystemApp)
+        return system.toSet() + setOfNotNull(context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage)
     }
 
     /**
@@ -63,6 +81,10 @@ class AndroidDeviceControls(private val context: Context) : DeviceControls {
 
     override fun setPrivateDnsConfigDisabled(disabled: Boolean) =
         restriction(UserManager.DISALLOW_CONFIG_PRIVATE_DNS, disabled)
+
+    /** Nessun account aggiunto o tolto dallo studente; gli account già presenti restano. */
+    override fun setAccountsConfigDisabled(disabled: Boolean) =
+        restriction(UserManager.DISALLOW_MODIFY_ACCOUNTS, disabled)
 
     private fun restriction(name: String, on: Boolean) {
         if (on) dpm.addUserRestriction(admin, name) else dpm.clearUserRestriction(admin, name)

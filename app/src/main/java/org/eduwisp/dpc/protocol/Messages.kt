@@ -84,6 +84,34 @@ data class AllowedApp(
     val install: ApkInstall? = null,
 )
 
+/** Matricola oppure nome, sempre con la data di nascita (aaaa-mm-gg). Non si conserva. */
+data class StudentAssignment(val internalCode: String?, val name: String?, val birthDate: String) {
+    fun toJson(): JSONObject = JSONObject().put("protocol_version", PROTOCOL_VERSION).put("birth_date", birthDate).also {
+        if (internalCode != null) it.put("internal_code", internalCode) else it.put("name", name)
+    }
+
+    companion object {
+        /** Dai campi della schermata: senza cifre è un nome. Null se manca qualcosa o la data non esiste. */
+        fun from(who: String, birth: String): StudentAssignment? {
+            val text = who.trim()
+            val date = try {
+                java.time.LocalDate.parse(
+                    birth.trim().replace('-', '/').replace('.', '/'),
+                    java.time.format.DateTimeFormatter.ofPattern("d/M/uuuu").withResolverStyle(java.time.format.ResolverStyle.STRICT),
+                ).toString()
+            } catch (e: DateTimeParseException) {
+                return null
+            }
+            return when {
+                text.isEmpty() -> null
+                text.any(Char::isDigit) -> StudentAssignment(text.take(50), null, date)
+                text.length >= 3 && ' ' in text -> StudentAssignment(null, text.take(150), date)
+                else -> null
+            }
+        }
+    }
+}
+
 /** APK sul server della scuola: si scarica con la credenziale del dispositivo e si verifica. */
 data class ApkInstall(val url: String, val sha256: String, val size: Long?)
 
@@ -107,6 +135,8 @@ data class Policy(
     val settings: Map<String, Any>,
     val familyAccess: FamilyAccess? = null,
     val apps: AppsPolicy? = null,
+    /** Il tablet non è ancora assegnato: si possono chiedere i dati dello studente. */
+    val assignmentRequested: Boolean = false,
     /** Messaggio originale, conservato per riapplicare la policy senza rete. */
     val source: String = "",
 ) {
@@ -123,6 +153,7 @@ data class Policy(
                     FamilyAccess(if (it.isNull("granted")) null else it.getBoolean("granted"))
                 },
                 apps = json.optJSONObject("apps")?.let(::parseApps),
+                assignmentRequested = json.optBoolean("assignment_requested"),
                 source = json.toString(),
             )
         }

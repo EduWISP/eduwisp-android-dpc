@@ -44,6 +44,20 @@ class ProtocolClient(
             it.getString("status")
         }
 
+    /** Versione attuale della policy sul server: richiesta leggera e frequente. */
+    fun news(deviceToken: String): Result<Int> =
+        call("GET", "$base/news", deviceToken, null, 200) {
+            checkVersion(it!!)
+            it.getInt("policy_version")
+        }
+
+    /** Restituisce studente e classe, da mostrare una volta sola. */
+    fun assign(deviceToken: String, request: StudentAssignment): Result<Pair<String, String>> =
+        call("POST", "$base/assignment", deviceToken, request.toJson().toString(), 200) {
+            checkVersion(it!!)
+            it.getString("student") to it.getString("class")
+        }
+
     private fun <T> call(
         method: String,
         url: String,

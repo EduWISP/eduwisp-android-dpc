@@ -126,6 +126,14 @@ class AppsPolicyTest {
     }
 
     @Test
+    fun `account bloccati e liberati dalla policy`() {
+        applier.apply(Policy(1, 900, mapOf("accounts_config_disabled" to true)), now)
+        assertEquals(true, controls.accounts)
+        applier.apply(Policy(2, 900, emptyMap()), now)
+        assertEquals(false, controls.accounts)
+    }
+
+    @Test
     fun `un dato salvato in un formato vecchio non fa chiudere l app`() {
         assertEquals(emptyList<AllowedApp>(), org.eduwisp.dpc.store.parseMissingRequired("com.microsoft.teams,it.x"))
         val apps = org.eduwisp.dpc.store.parseMissingRequired("""[{"id":"com.microsoft.teams","name":"Microsoft Teams"}]""")
