@@ -12,7 +12,7 @@ import org.eduwisp.dpc.provisioning.Provisioning
  * Solo build di debug, solo da adb (permesso DUMP): simula gli extra del QR code.
  *
  *     adb shell am broadcast -n org.eduwisp.dpc/.debug.DebugConfigReceiver \
- *         --es org.eduwisp.SERVER_URL https://demo.eduwisp.org \
+ *         --es org.eduwisp.SERVER_URL https://demo-school.eduwisp.org \
  *         --es org.eduwisp.ENROLLMENT_TOKEN <token>
  */
 class DebugConfigReceiver : BroadcastReceiver() {

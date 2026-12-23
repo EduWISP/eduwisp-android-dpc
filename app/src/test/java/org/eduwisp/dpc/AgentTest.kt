@@ -73,7 +73,7 @@ class FakeServer : Transport {
 
 class AgentTest {
     private val store = MemoryAgentStore().apply {
-        serverUrl = "https://demo.eduwisp.org"
+        serverUrl = "https://demo-school.eduwisp.org"
         enrollmentToken = "token-di-registrazione-fittizio-0123"
     }
     private val controls = FakeControls()
