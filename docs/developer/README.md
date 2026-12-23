@@ -45,7 +45,7 @@ adb shell dpm set-device-owner org.eduwisp.dpc/.EduWispAdminReceiver
 # Simula gli extra del QR code (solo build di debug, solo da adb).
 # Il token si crea nell'admin del server demo: Dispositivi → Token di registrazione.
 adb shell am broadcast -n org.eduwisp.dpc/.debug.DebugConfigReceiver \
-    --es org.eduwisp.SERVER_URL https://demo.eduwisp.org \
+    --es org.eduwisp.SERVER_URL https://demo-school.eduwisp.org \
     --es org.eduwisp.ENROLLMENT_TOKEN <token>
 
 # Verifica delle restrizioni applicate

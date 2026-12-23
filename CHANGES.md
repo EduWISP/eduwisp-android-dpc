@@ -2,6 +2,7 @@
 
 ## Non rilasciato / Unreleased
 
+- Indirizzo della demo aggiornato: `demo.eduwisp.org` non esiste più, ora `demo-school.eduwisp.org` (scuola) e `demo-family.eduwisp.org` (famiglia). / *Demo address updated: `demo.eduwisp.org` no longer exists.*
 - Strumenti di build aggiornati: Gradle 9.9.4, Android Gradle Plugin 9.5.3 (Kotlin integrato), Kotlin 2.4.21 (la più recente supportata da CodeQL), Compose BOM 2026.12.00, compileSdk 37.1 (targetSdk invariato). / *Build tools updated: Gradle 9.9.4, AGP 9.5.3 with built-in Kotlin, Kotlin 2.5.0, Compose BOM 2026.12.00, compileSdk 37.1; targetSdk unchanged.*
 
 - 0.9.0 — A schermo acceso il tablet controlla le novità ogni 30 secondi: lo sblocco del docente arriva subito. Dopo il QR si apre da sola «Di chi è questo tablet?»: matricola o nome e cognome, più la data di nascita. Sui tablet con SIM le app di sistema per telefonare non si sospendono mai (numeri di emergenza). Account bloccati (`accounts_config_disabled`): lo studente non può aggiungere né togliere account. / *0.9.0 — Account changes can be disabled.*

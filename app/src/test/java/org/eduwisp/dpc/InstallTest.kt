@@ -37,14 +37,14 @@ class FakeInstaller(var outcome: InstallOutcome = InstallOutcome.Started) : AppI
 /** App obbligatorie installate in silenzio (ADR-0020). */
 class InstallTest {
     private val store = MemoryAgentStore().apply {
-        serverUrl = "https://demo.eduwisp.org"
+        serverUrl = "https://demo-school.eduwisp.org"
         enrollmentToken = "token-di-registrazione-fittizio-0123"
     }
     private val server = FakeServer().apply {
         policy = 200 to """{"protocol_version":"0","policy_version":7,"poll_interval_seconds":900,"settings":{},
             "apps":{"mode":"allowlist","allowed":[
-              {"id":"org.example.atlante","required":true,"name":"Atlante","icon":"https://demo.eduwisp.org/media/a.png",
-               "install":{"url":"https://demo.eduwisp.org/api/protocol/v0/apps/12/apk",
+              {"id":"org.example.atlante","required":true,"name":"Atlante","icon":"https://demo-school.eduwisp.org/media/a.png",
+               "install":{"url":"https://demo-school.eduwisp.org/api/protocol/v0/apps/12/apk",
                           "sha256":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08","size":5}},
               {"id":"com.microsoft.teams","required":true,"name":"Microsoft Teams"},
               {"id":"org.mozilla.firefox"}]}}"""
@@ -104,9 +104,9 @@ class InstallTest {
         server.policy = 200 to """{"protocol_version":"0","policy_version":8,"poll_interval_seconds":900,"settings":{},
             "apps":{"mode":"allowlist","allowed":[
               {"id":"org.eduwisp.dpc","required":true,"name":"EduWISP DPC",
-               "install":{"url":"https://demo.eduwisp.org/api/protocol/v0/apps/dpc/apk","sha256":"${"a".repeat(64)}","size":5}},
+               "install":{"url":"https://demo-school.eduwisp.org/api/protocol/v0/apps/dpc/apk","sha256":"${"a".repeat(64)}","size":5}},
               {"id":"org.eduwisp.studente","required":true,"name":"EduWISP Studente",
-               "install":{"url":"https://demo.eduwisp.org/api/protocol/v0/apps/studente/apk","sha256":"${"b".repeat(64)}","size":5}}]}}"""
+               "install":{"url":"https://demo-school.eduwisp.org/api/protocol/v0/apps/studente/apk","sha256":"${"b".repeat(64)}","size":5}}]}}"""
         val controls = FakeControls().apply { launchable = launchable + "org.eduwisp.studente" }
         installer.outdated = setOf("org.eduwisp.dpc", "org.eduwisp.studente")
         Agent(
@@ -136,9 +136,9 @@ class InstallTest {
 
     @Test
     fun `l APK si scarica solo dal server della scuola`() {
-        assertTrue(sameServer("https://demo.eduwisp.org", "https://demo.eduwisp.org/api/protocol/v0/apps/1/apk"))
-        assertFalse(sameServer("https://demo.eduwisp.org", "https://altro.example/app.apk"))
-        assertFalse(sameServer("https://demo.eduwisp.org", "http://demo.eduwisp.org/app.apk"))
-        assertFalse(sameServer("https://demo.eduwisp.org", "non è un indirizzo"))
+        assertTrue(sameServer("https://demo-school.eduwisp.org", "https://demo-school.eduwisp.org/api/protocol/v0/apps/1/apk"))
+        assertFalse(sameServer("https://demo-school.eduwisp.org", "https://altro.example/app.apk"))
+        assertFalse(sameServer("https://demo-school.eduwisp.org", "http://demo-school.eduwisp.org/app.apk"))
+        assertFalse(sameServer("https://demo-school.eduwisp.org", "non è un indirizzo"))
     }
 }

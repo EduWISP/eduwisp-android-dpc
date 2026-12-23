@@ -36,7 +36,7 @@ class AppRequestsTest {
     @Test
     fun `il client invia la richiesta e legge lo stato`() {
         val server = FakeServer()
-        val client = ProtocolClient("https://demo.eduwisp.org") { method, url, bearer, body ->
+        val client = ProtocolClient("https://demo-school.eduwisp.org") { method, url, bearer, body ->
             server.requests += Triple(url.substringAfterLast('/'), bearer, body?.let(::JSONObject))
             201 to """{"protocol_version":"0","status":"pending"}"""
         }
