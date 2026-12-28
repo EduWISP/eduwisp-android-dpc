@@ -17,6 +17,8 @@ import org.eduwisp.dpc.protocol.FamilyAccessChoice
 import org.eduwisp.dpc.protocol.ProtocolClient
 import org.eduwisp.dpc.protocol.ReportMessage
 import org.eduwisp.dpc.protocol.Result as ProtocolResult
+import org.eduwisp.dpc.sos.Ascolto
+import org.eduwisp.dpc.sos.Beacon
 import org.eduwisp.dpc.store.PrefsAgentStore
 import org.eduwisp.dpc.sync.AppRequestWorker
 import org.eduwisp.dpc.sync.Sync
@@ -62,6 +64,8 @@ class StudentBridgeProvider : ContentProvider() {
             FAMILY_CHOICE -> result(familyChoice(context, extras))
             REPORT_TEACHERS -> reportTeachers(context)
             REPORT -> report(context, extras)
+            SOS -> sos(context)
+            SOS_CANCEL -> sosCancel(context, extras?.getString(KEY_ID))
             SYNC -> {
                 Sync.runNow(context)
                 result(true)
@@ -159,6 +163,32 @@ class StudentBridgeProvider : ContentProvider() {
         }
     }
 
+    /** ADR-0045: ascolta i beacon per pochi secondi e manda subito l'SOS; niente si salva. */
+    private fun sos(context: Context): Bundle {
+        val (server, token) = credentials(context) ?: return error(ERR_NOT_READY)
+        val letture = Ascolto.ascolta(context)
+        return when (val r = ProtocolClient(server).sos(token, Beacon.messaggio(letture))) {
+            is ProtocolResult.Ok -> Bundle().apply {
+                putBoolean(KEY_OK, true)
+                putString(KEY_ID, r.value.first)
+                putString(KEY_ZONE, r.value.second)
+                putInt(KEY_UNDO, r.value.third)
+            }
+            is ProtocolResult.Rejected -> error(r.error.code)
+            is ProtocolResult.Unreachable -> error(ERR_OFFLINE)
+        }
+    }
+
+    private fun sosCancel(context: Context, id: String?): Bundle {
+        val (server, token) = credentials(context) ?: return error(ERR_NOT_READY)
+        if (id.isNullOrBlank() || !Regex("[0-9a-f-]{36}").matches(id)) return error(ERR_INVALID)
+        return when (val r = ProtocolClient(server).sosCancel(token, id)) {
+            is ProtocolResult.Ok -> result(true)
+            is ProtocolResult.Rejected -> error(r.error.code)
+            is ProtocolResult.Unreachable -> error(ERR_OFFLINE)
+        }
+    }
+
     private fun credentials(context: Context): Pair<String, String>? {
         val store = PrefsAgentStore(context)
         if (store.retired) return null
@@ -191,6 +221,10 @@ class StudentBridgeProvider : ContentProvider() {
         const val SYNC = "sync"
         const val REPORT_TEACHERS = "report_teachers"
         const val REPORT = "report"
+        const val SOS = "sos"
+        const val SOS_CANCEL = "sos_cancel"
+        const val KEY_ZONE = "zone"
+        const val KEY_UNDO = "undo_seconds"
         const val KEY_KIND = "kind"
         const val KEY_TEXT = "text"
         const val KEY_PLACE = "place"

@@ -59,6 +59,16 @@ class ProtocolClient(
             it.getString("id")
         }
 
+    /** SOS (ADR-0045): restituisce (id, zona o null, secondi per annullarlo). */
+    fun sos(deviceToken: String, messaggio: JSONObject): Result<Triple<String, String?, Int>> =
+        call("POST", "$base/sos", deviceToken, messaggio.toString(), 201) {
+            checkVersion(it!!)
+            Triple(it.getString("id"), it.optString("zone").takeIf { z -> !it.isNull("zone") && z.isNotEmpty() }, it.optInt("undo_seconds", 0))
+        }
+
+    fun sosCancel(deviceToken: String, id: String): Result<Unit> =
+        call("POST", "$base/sos/$id/cancel", deviceToken, "{}", 200) { }
+
     /** Versione attuale della policy sul server: richiesta leggera e frequente. */
     fun news(deviceToken: String): Result<Int> =
         call("GET", "$base/news", deviceToken, null, 200) {

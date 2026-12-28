@@ -10,6 +10,12 @@
         android:protectionLevel="signature" />
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- SOS (ADR-0045): ascolto dei beacon solo per i 4 secondi dell'SOS, mai in background. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Installazione silenziosa delle app obbligatorie come proprietario del dispositivo (ADR-0020). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
