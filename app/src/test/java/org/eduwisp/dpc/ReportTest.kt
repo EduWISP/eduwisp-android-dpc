@@ -67,4 +67,15 @@ class ReportTest {
         val r = client.reportTeachers("t") as Result.Rejected
         assertEquals("not_personal_device", r.error.code)
     }
+
+    @Test
+    fun chiRiguarda() {
+        assertEquals("me", ReportMessage("bullismo", null, null, null, null).toJson().getString("about"))
+        assertEquals("compagni", ReportMessage("docente", null, null, null, 4, "compagni").toJson().getString("about"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun chiRiguardaNonValido() {
+        ReportMessage("bullismo", null, null, null, null, "tutti")
+    }
 }

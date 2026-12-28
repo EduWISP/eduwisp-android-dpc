@@ -251,12 +251,15 @@ data class ReportMessage(
     val place: String?,
     val since: String?,
     val teacher: Int?,
+    /** Chi riguarda: «me» o «compagni» (per conto di chi non osa segnalare). */
+    val about: String = "me",
 ) {
     init {
         require(kind in KINDS) { "tipo non valido" }
         require(place == null || place in PLACES) { "luogo non valido" }
         require(kind == "docente" || teacher == null) { "docente solo per le segnalazioni sui docenti" }
         require(teacher == null || teacher > 0) { "docente non valido" }
+        require(about in ABOUT) { "destinatario non valido" }
     }
 
     fun toJson(): JSONObject = JSONObject()
@@ -267,11 +270,13 @@ data class ReportMessage(
             place?.let { put("place", it) }
             since?.trim()?.takeIf { it.isNotEmpty() }?.let { put("since", it.take(100)) }
             teacher?.let { put("teacher", it) }
+            put("about", about)
         }
 
     companion object {
         val KINDS = setOf("bullismo", "docente")
         val PLACES = setOf("scuola", "online", "fuori")
+        val ABOUT = setOf("me", "compagni")
     }
 }
 

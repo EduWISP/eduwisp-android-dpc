@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- Ponte dell'app Studente: la segnalazione porta anche chi riguarda (`about`: chi segnala o dei compagni). / *Reports carry who they concern.*
+
 ## 0.10.0 — 2026-12-28
 
 - SOS a scuola (ADR-0045, proposta): metodi `sos` e `sos_cancel` del canale dell'app Studente. Al momento dell'SOS il DPC ascolta i beacon iBeacon per 4 secondi (permessi Bluetooth e posizione concessi da proprietario del dispositivo, mai ascolto in background) e manda subito l'SOS; senza beacon parte senza zona.

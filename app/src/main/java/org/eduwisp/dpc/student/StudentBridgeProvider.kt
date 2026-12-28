@@ -152,6 +152,7 @@ class StudentBridgeProvider : ContentProvider() {
                 place = extras?.getString(KEY_PLACE)?.takeIf { it.isNotEmpty() },
                 since = extras?.getString(KEY_SINCE),
                 teacher = extras?.getInt(KEY_TEACHER, 0)?.takeIf { it > 0 },
+                about = extras?.getString(KEY_ABOUT) ?: "me",
             )
         } catch (e: IllegalArgumentException) {
             return error(ERR_INVALID)
@@ -230,6 +231,7 @@ class StudentBridgeProvider : ContentProvider() {
         const val KEY_PLACE = "place"
         const val KEY_SINCE = "since"
         const val KEY_TEACHER = "teacher"
+        const val KEY_ABOUT = "about"
         const val KEY_ERROR = "error"
         const val ERR_NOT_READY = "not_ready"
         const val ERR_OFFLINE = "offline"
