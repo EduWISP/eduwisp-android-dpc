@@ -44,6 +44,21 @@ class ProtocolClient(
             it.getString("status")
         }
 
+    /** Docenti della classe dello studente, da scegliere in una segnalazione (ADR-0043). */
+    fun reportTeachers(deviceToken: String): Result<List<Pair<Int, String>>> =
+        call("GET", "$base/reports/teachers", deviceToken, null, 200) {
+            checkVersion(it!!)
+            val list = it.getJSONArray("teachers")
+            (0 until list.length()).map { i -> list.getJSONObject(i).let { t -> t.getInt("id") to t.getString("name") } }
+        }
+
+    /** Invia una segnalazione (ADR-0043); restituisce l'identificativo dato dal server. */
+    fun report(deviceToken: String, report: ReportMessage): Result<String> =
+        call("POST", "$base/reports", deviceToken, report.toJson().toString(), 201) {
+            checkVersion(it!!)
+            it.getString("id")
+        }
+
     /** Versione attuale della policy sul server: richiesta leggera e frequente. */
     fun news(deviceToken: String): Result<Int> =
         call("GET", "$base/news", deviceToken, null, 200) {

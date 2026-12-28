@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- Segnalazioni (ADR-0043): il canale dell'app Studente ha i metodi `report_teachers` e `report`. La segnalazione parte subito e non viene mai salvata sul tablet; senza rete l'app lo dice allo studente.
+
 ## 0.9.1 — 24 dicembre 2026
 
 - Indirizzo della demo aggiornato: `demo.eduwisp.org` non esiste più, ora `demo-school.eduwisp.org` (scuola) e `demo-family.eduwisp.org` (famiglia). / *Demo address updated: `demo.eduwisp.org` no longer exists.*

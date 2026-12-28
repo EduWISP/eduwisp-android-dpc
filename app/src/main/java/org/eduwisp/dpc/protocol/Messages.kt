@@ -244,6 +244,37 @@ data class AppRequestMessage(val id: String, val name: String?, val note: String
         .apply { note?.trim()?.takeIf { it.isNotEmpty() }?.let { put("note", it.take(300)) } }
 }
 
+/** Segnalazione dello studente (ADR-0043): non viene mai salvata sul tablet. */
+data class ReportMessage(
+    val kind: String,
+    val text: String?,
+    val place: String?,
+    val since: String?,
+    val teacher: Int?,
+) {
+    init {
+        require(kind in KINDS) { "tipo non valido" }
+        require(place == null || place in PLACES) { "luogo non valido" }
+        require(kind == "docente" || teacher == null) { "docente solo per le segnalazioni sui docenti" }
+        require(teacher == null || teacher > 0) { "docente non valido" }
+    }
+
+    fun toJson(): JSONObject = JSONObject()
+        .put("protocol_version", PROTOCOL_VERSION)
+        .put("kind", kind)
+        .apply {
+            text?.trim()?.takeIf { it.isNotEmpty() }?.let { put("text", it.take(4000)) }
+            place?.let { put("place", it) }
+            since?.trim()?.takeIf { it.isNotEmpty() }?.let { put("since", it.take(100)) }
+            teacher?.let { put("teacher", it) }
+        }
+
+    companion object {
+        val KINDS = setOf("bullismo", "docente")
+        val PLACES = setOf("scuola", "online", "fuori")
+    }
+}
+
 data class ProtocolError(val code: String, val message: String) {
     companion object {
         fun parse(json: JSONObject): ProtocolError {
