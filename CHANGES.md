@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- SOS a scuola (ADR-0045, proposta): metodi `sos` e `sos_cancel` del canale dell'app Studente. Al momento dell'SOS il DPC ascolta i beacon iBeacon per 4 secondi (permessi Bluetooth e posizione concessi da proprietario del dispositivo, mai ascolto in background) e manda subito l'SOS; senza beacon parte senza zona.
+
 - Segnalazioni (ADR-0043): il canale dell'app Studente ha i metodi `report_teachers` e `report`. La segnalazione parte subito e non viene mai salvata sul tablet; senza rete l'app lo dice allo studente.
 
 ## 0.9.1 — 24 dicembre 2026
