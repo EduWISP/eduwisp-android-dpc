@@ -14,10 +14,14 @@ import android.net.Uri
 import android.os.Bundle
 import org.eduwisp.dpc.EduWispAdminReceiver
 import org.eduwisp.dpc.protocol.FamilyAccessChoice
+import org.eduwisp.dpc.protocol.ProtocolClient
+import org.eduwisp.dpc.protocol.ReportMessage
+import org.eduwisp.dpc.protocol.Result as ProtocolResult
 import org.eduwisp.dpc.store.PrefsAgentStore
 import org.eduwisp.dpc.sync.AppRequestWorker
 import org.eduwisp.dpc.sync.Sync
 import org.eduwisp.dpc.ui.AppRequests
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.OffsetDateTime
 
@@ -29,7 +33,8 @@ import java.time.OffsetDateTime
  * Android non applica da solo i permessi del provider a `call`.
  *
  * Metodi: [VIEW] (vista in JSON), [REQUEST] (chiedi un'app sospesa), [FAMILY_CHOICE] (scelta
- * dello studente maggiorenne, già confermata con il blocco schermo dall'app) e [SYNC].
+ * dello studente maggiorenne, già confermata con il blocco schermo dall'app), [SYNC],
+ * [REPORT_TEACHERS] e [REPORT] (segnalazioni, ADR-0043).
  */
 class StudentBridgeProvider : ContentProvider() {
     private var listener: SharedPreferences.OnSharedPreferenceChangeListener? = null
@@ -55,6 +60,8 @@ class StudentBridgeProvider : ContentProvider() {
             VIEW -> Bundle().apply { putString(KEY_JSON, view(context).toString()) }
             REQUEST -> result(request(context, extras?.getString(KEY_ID), extras?.getString(KEY_NOTE)))
             FAMILY_CHOICE -> result(familyChoice(context, extras))
+            REPORT_TEACHERS -> reportTeachers(context)
+            REPORT -> report(context, extras)
             SYNC -> {
                 Sync.runNow(context)
                 result(true)
@@ -112,6 +119,59 @@ class StudentBridgeProvider : ContentProvider() {
         return true
     }
 
+    /**
+     * ADR-0043: elenco dei docenti della classe. Il provider risponde su un thread binder,
+     * quindi la richiesta di rete qui è ammessa; il testo non passa mai dal disco.
+     */
+    private fun reportTeachers(context: Context): Bundle {
+        val (server, token) = credentials(context) ?: return error(ERR_NOT_READY)
+        return when (val r = ProtocolClient(server).reportTeachers(token)) {
+            is ProtocolResult.Ok -> Bundle().apply {
+                putBoolean(KEY_OK, true)
+                putString(
+                    KEY_JSON,
+                    JSONArray(r.value.map { (id, name) -> JSONObject().put("id", id).put("name", name) }).toString(),
+                )
+            }
+            is ProtocolResult.Rejected -> error(r.error.code)
+            is ProtocolResult.Unreachable -> error(ERR_OFFLINE)
+        }
+    }
+
+    /** ADR-0043: invia subito la segnalazione; senza rete non la conserva e lo dice all'app. */
+    private fun report(context: Context, extras: Bundle?): Bundle {
+        val (server, token) = credentials(context) ?: return error(ERR_NOT_READY)
+        val message = try {
+            ReportMessage(
+                kind = extras?.getString(KEY_KIND) ?: "",
+                text = extras?.getString(KEY_TEXT),
+                place = extras?.getString(KEY_PLACE)?.takeIf { it.isNotEmpty() },
+                since = extras?.getString(KEY_SINCE),
+                teacher = extras?.getInt(KEY_TEACHER, 0)?.takeIf { it > 0 },
+            )
+        } catch (e: IllegalArgumentException) {
+            return error(ERR_INVALID)
+        }
+        return when (val r = ProtocolClient(server).report(token, message)) {
+            is ProtocolResult.Ok -> result(true)
+            is ProtocolResult.Rejected -> error(r.error.code)
+            is ProtocolResult.Unreachable -> error(ERR_OFFLINE)
+        }
+    }
+
+    private fun credentials(context: Context): Pair<String, String>? {
+        val store = PrefsAgentStore(context)
+        if (store.retired) return null
+        val server = store.serverUrl ?: return null
+        val token = store.deviceToken ?: return null
+        return server to token
+    }
+
+    private fun error(code: String) = Bundle().apply {
+        putBoolean(KEY_OK, false)
+        putString(KEY_ERROR, code)
+    }
+
     private fun result(ok: Boolean) = Bundle().apply { putBoolean(KEY_OK, ok) }
 
     // Il canale non espone tabelle: solo call().
@@ -129,6 +189,17 @@ class StudentBridgeProvider : ContentProvider() {
         const val REQUEST = "request"
         const val FAMILY_CHOICE = "family_choice"
         const val SYNC = "sync"
+        const val REPORT_TEACHERS = "report_teachers"
+        const val REPORT = "report"
+        const val KEY_KIND = "kind"
+        const val KEY_TEXT = "text"
+        const val KEY_PLACE = "place"
+        const val KEY_SINCE = "since"
+        const val KEY_TEACHER = "teacher"
+        const val KEY_ERROR = "error"
+        const val ERR_NOT_READY = "not_ready"
+        const val ERR_OFFLINE = "offline"
+        const val ERR_INVALID = "invalid"
         const val KEY_JSON = "json"
         const val KEY_ID = "id"
         const val KEY_NOTE = "note"
